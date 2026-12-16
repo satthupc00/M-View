@@ -119,6 +119,7 @@ function renderMeta() {
   if (info.frames > 1) parts.push(`<span>${info.frames} frame</span>`);
   if (dec?.layers) parts.push(`<span>${dec.layers} layer</span>`);
   if (dec?.pages > 1) parts.push(`<span>${dec.pages} trang</span>`);
+  if (dec?.cached) parts.push(`<span title="Ảnh đã được giữ trong bộ nhớ tạm, không cần đọc lại">từ bộ nhớ tạm</span>`);
   if (dec?.scaled > 1) parts.push(`<span title="Ảnh quá lớn, đang hiển thị bản thu nhỏ">xem thu nhỏ 1/${dec.scaled}</span>`);
   if (rot) parts.push(`<span>xoay ${rot}°</span>`);
   parts.push(`<span>${fmtSize(info.size)}</span>`, `<span>Zoom <b>${$('#zVal').textContent}</b></span>`);
@@ -142,6 +143,60 @@ function showMsg(title, sub, detail) {
   m.innerHTML = `<b>${esc(title)}</b><span>${esc(sub || '')}</span>` + (detail ? `<code class="detail" title="Chi tiết lỗi (chọn để sao chép)">${esc(detail)}</code>` : ''); m.hidden = false;
 }
 
+/* ---------- bộ nhớ tạm ảnh nặng (PSD/PSB/TIFF/TGA) ----------
+   Ảnh đã giải mã được giữ lại tới khi tắt cửa sổ, giống QuickView của ACDSee.
+   Giới hạn theo RAM máy (tối đa 2.5 GB hoặc 25% RAM); vượt thì bỏ ảnh xem lâu nhất. */
+const DEC_EXTS = ['psd', 'psb', 'tga', 'tif', 'tiff'];
+const CACHE_BUDGET = Math.min(2.5 * 2 ** 30, (mv.totalMem?.() || 8 * 2 ** 30) * 0.25);
+const decCache = new Map(), pendingDec = new Map();
+let cacheBytes = 0, lastDir = 1, prefetching = false;
+const cacheKey = (p, st) => `${p.toLowerCase()}|${st.size}|${st.mtime}`;
+function cacheGet(key) {
+  const e = decCache.get(key); if (!e) return null;
+  decCache.delete(key); decCache.set(key, e); // dùng gần nhất xuống cuối
+  return e;
+}
+function cachePut(key, e) {
+  if (e.bytes > CACHE_BUDGET) return;
+  if (decCache.has(key)) { cacheBytes -= decCache.get(key).bytes; decCache.delete(key); }
+  decCache.set(key, e); cacheBytes += e.bytes;
+  for (const [k, old] of decCache) {
+    if (cacheBytes <= CACHE_BUDGET) break;
+    if (old.canvas === el || k === key) continue; // không bỏ ảnh đang xem
+    decCache.delete(k); cacheBytes -= old.bytes; old.canvas.width = old.canvas.height = 0; // trả RAM
+  }
+}
+function getDecoded(p, st, bg) {
+  const key = cacheKey(p, st);
+  if (pendingDec.has(key)) return pendingDec.get(key);
+  const job = (async () => {
+    const d = await mv.decode(p, bg);
+    const c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength), d.width, d.height), 0, 0);
+    d.data = null;
+    const e = { canvas: c, meta: d, bytes: d.width * d.height * 4 };
+    cachePut(key, e);
+    return e;
+  })().finally(() => pendingDec.delete(key));
+  pendingDec.set(key, job);
+  return job;
+}
+// đọc sẵn ảnh nặng kế tiếp theo chiều đang lướt (luồng nền riêng, không chặn ảnh đang xem)
+async function prefetchHeavy() {
+  if (prefetching || list.length < 2) return;
+  for (const step of [lastDir, -lastDir]) {
+    const p = list[(idx + step + list.length) % list.length];
+    if (!p || p === file || !DEC_EXTS.includes(extOf(p))) continue;
+    const st = mv.fileStat(p);
+    if (!st || st.size > CACHE_BUDGET / 2) continue;
+    const key = cacheKey(p, st);
+    if (decCache.has(key) || pendingDec.has(key)) continue;
+    prefetching = true;
+    try { await getDecoded(p, st, true); } catch {} finally { prefetching = false; }
+    return;
+  }
+}
+
 /* ---------- mở ảnh ---------- */
 const preloadCache = new Map();
 function preloadNeighbors() {
@@ -153,6 +208,7 @@ function preloadNeighbors() {
 
 async function load(p) {
   const my = ++token;
+  delete $('#fmeta').dataset.f;
   file = p; info = null;
   if (is3D && !MODELS.includes(extOf(p))) v3.stop(); // rời 3D: dừng vẽ ngay để ảnh mới hiện nhanh
   const ldT = setTimeout(() => { if (my === token && $('#prog').hidden) $('#loading').hidden = false; }, 150);
@@ -162,13 +218,13 @@ async function load(p) {
     if (info.model) { await show3D(p, my); return; }
     let node, d = null;
     if (info.decoded) {
-      progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${extOf(p).toUpperCase()}…`, null, info.size > 1048576 ? mb(info.size) : ''); }, 300);
-      d = await mv.decode(p);
+      // ảnh nặng: lấy từ bộ nhớ tạm nếu đã đọc trong phiên này (hoặc đang được đọc sẵn)
+      const key = cacheKey(p, info), hit = cacheGet(key);
+      if (!hit && !pendingDec.has(key)) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${extOf(p).toUpperCase()}…`, null, info.size > 1048576 ? mb(info.size) : ''); }, 300);
+      else if (!hit) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${extOf(p).toUpperCase()}…`, null, 'Đã đọc sẵn một phần, sắp xong'); }, 300);
+      const entry = hit || await getDecoded(p, info, false);
       if (my !== token) return;
-      node = document.createElement('canvas'); node.width = d.width; node.height = d.height;
-      const px = new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength);
-      node.getContext('2d').putImageData(new ImageData(px, d.width, d.height), 0, 0);
-      d.data = null;
+      node = entry.canvas; d = { ...entry.meta, cached: !!hit };
     } else {
       node = new Image(); node.crossOrigin = 'anonymous'; node.decoding = 'async'; node.draggable = false;
       node.src = mv.fileUrl(p);
@@ -179,7 +235,9 @@ async function load(p) {
     dec = d; el = node; iw = d ? d.width : node.naturalWidth; ih = d ? d.height : node.naturalHeight; rot = 0; rotAcc = 0;
     wrap.replaceChildren(el); wrap.hidden = false; showMsg(null);
     layoutEl(); setFit(false);
+    $('#fmeta').dataset.f = p; // ảnh đã hiện xong (dùng cho test tự động)
     preloadNeighbors();
+    prefetchHeavy();
   } catch (err) {
     if (my !== token || String(err?.message).includes('CANCELLED')) return;
     hideProg(); leave3D();
@@ -310,7 +368,7 @@ async function openFile(p) {
   } else idx = same;
   await load(list[idx]);
 }
-function nav(d) { if (list.length < 2) return; idx = (idx + d + list.length) % list.length; load(list[idx]); }
+function nav(d) { if (list.length < 2) return; lastDir = d < 0 ? -1 : 1; idx = (idx + d + list.length) % list.length; load(list[idx]); }
 function navTo(i) { if (!list.length) return; idx = i; load(list[idx]); }
 
 /* ---------- lệnh ---------- */

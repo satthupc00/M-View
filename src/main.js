@@ -185,7 +185,7 @@ ipcMain.handle('list-dir', async (_e, file) => {
 ipcMain.handle('file-info', async (_e, file) => {
   const st = await fsp.stat(file);
   const ext = extOf(file);
-  const info = { size: st.size, ext, decoded: DECODED.has(ext), model: MODEL_EXTS.includes(ext) };
+  const info = { size: st.size, mtime: st.mtimeMs, ext, decoded: DECODED.has(ext), model: MODEL_EXTS.includes(ext) };
   if (ext === 'gif' || ext === 'webp') {
     const buf = await fsp.readFile(file);
     info.frames = ext === 'gif' ? gifFrames(buf) : webpFrames(buf);
@@ -194,19 +194,21 @@ ipcMain.handle('file-info', async (_e, file) => {
 });
 
 // ---- Giải mã PSD/PSB/TIFF/TGA trong worker riêng ----
-let worker = null, jobId = 0;
-const jobs = new Map();
-function getWorker() {
-  if (worker) return worker;
-  worker = new Worker(path.join(__dirname, 'decoder.js'));
-  worker.on('message', m => { const j = jobs.get(m.id); if (!j) return; jobs.delete(m.id); m.error ? j.reject(new Error(m.error)) : j.resolve(m); });
-  worker.on('error', err => { for (const j of jobs.values()) j.reject(err); jobs.clear(); worker = null; });
-  worker.on('exit', () => { worker = null; });
-  return worker;
+// 2 worker: 'fg' cho ảnh đang mở, 'bg' để đọc sẵn ảnh kế tiếp mà không chặn ảnh đang mở
+const workers = {}, jobs = new Map();
+let jobId = 0;
+function getWorker(kind) {
+  if (workers[kind]) return workers[kind];
+  const w = workers[kind] = new Worker(path.join(__dirname, 'decoder.js'));
+  const fail = err => { for (const [id, j] of jobs) if (j.kind === kind) { j.reject(err); jobs.delete(id); } workers[kind] = null; };
+  w.on('message', m => { const j = jobs.get(m.id); if (!j) return; jobs.delete(m.id); m.error ? j.reject(new Error(m.error)) : j.resolve(m); });
+  w.on('error', fail);
+  w.on('exit', () => fail(new Error('DECODER_EXITED')));
+  return w;
 }
-ipcMain.handle('decode', (_e, file) => new Promise((resolve, reject) => {
-  const id = ++jobId; jobs.set(id, { resolve, reject });
-  getWorker().postMessage({ id, file });
+ipcMain.handle('decode', (_e, file, bg) => new Promise((resolve, reject) => {
+  const id = ++jobId, kind = bg ? 'bg' : 'fg'; jobs.set(id, { resolve, reject, kind });
+  getWorker(kind).postMessage({ id, file });
 }).then(({ id, ...rest }) => rest));
 
 // ---- Lệnh ----

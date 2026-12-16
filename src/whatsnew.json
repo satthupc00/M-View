@@ -1,17 +1,13 @@
 {
-  "version": "1.2.1",
-  "date": "2026-11-25",
+  "version": "1.2.2",
+  "date": "2026-12-16",
   "new": [
-    "Thanh tiến trình khi mở model nặng: đang đọc file (MB và %), đang dựng model, đang tải texture",
-    "Chế độ xem 3D mới: Lit, Unlit (màu phẳng, không đổ bóng), Wire; nút \"+ Lưới\" (phím Q) để phủ lưới lên Lit hoặc Unlit",
-    "Cài đặt → Xem 3D → Màu model: chọn màu cho model (mặc định xám sáng dễ nhìn) hoặc \"Màu gốc\" theo file"
+    "Bộ nhớ tạm cho ảnh nặng (PSD, PSB, TIFF, TGA): ảnh đã mở được giữ lại tới khi tắt app, lướt vòng lại hiện ngay không phải đọc lại",
+    "Tự đọc sẵn ảnh nặng kế tiếp theo chiều đang lướt, giống QuickView của ACDSee"
   ],
   "improved": [
-    "Phần có texture luôn hiện đúng màu texture, không bị pha màu vật liệu",
-    "PSD/PSB/TIFF nặng cũng hiện bảng \"Đang đọc…\" khi mở",
-    "Mở file khác trong lúc model đang tải sẽ huỷ lượt tải cũ ngay"
+    "Thanh thông tin dưới cùng ghi \"từ bộ nhớ tạm\" khi ảnh được lấy lại từ bộ nhớ tạm",
+    "Bộ nhớ tạm tự giới hạn theo RAM máy (tối đa 2.5 GB hoặc 1/4 RAM), đầy thì bỏ ảnh xem lâu nhất; file bị sửa sẽ được đọc lại"
   ],
-  "fixed": [
-    "Model sau khi chuyển đổi hiện màu nâu tối khó nhìn"
-  ]
+  "fixed": []
 }
