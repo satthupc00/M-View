@@ -40,7 +40,7 @@ export function createViewer(container, mv) {
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: null, RIGHT: THREE.MOUSE.PAN };
 
   let grid = null, root = null, mixer = null, actions = [], cur = -1, playing = false;
-  let viewMode = 'lit', overlay = false, modelColor = '#A9AEB8', loadGen = 0, showGrid = true, dirty = true, raf = 0, active = false, tween = null;
+  let viewMode = 'matcap', overlay = false, modelColor = '#A9AEB8', loadGen = 0, showGrid = true, dirty = true, raf = 0, active = false, tween = null;
   let tPrev = performance.now();
   const delta = () => { const n = performance.now(), d = (n - tPrev) / 1000; tPrev = n; return Math.min(d, 0.1); };
   let lastEmit = 0;
@@ -92,7 +92,7 @@ export function createViewer(container, mv) {
     if (!root) return;
     scene.remove(root);
     overlays.forEach(ov => ov.geometry.dispose()); overlays.clear();
-    dispMats.forEach(e => { e.lit?.dispose(); e.unlit?.dispose(); }); dispMats.clear();
+    dispMats.forEach(e => { e.lit?.dispose(); e.unlit?.dispose(); e.matcap?.dispose(); }); dispMats.clear();
     root.traverse(o => {
       if (o.userData.isWire) return;
       o.geometry?.dispose();
@@ -268,15 +268,39 @@ export function createViewer(container, mv) {
     const src = d.userData.src;
     if (d.map) d.color?.copy(WHITE);
     else if (modelColor === 'orig') d.color?.copy(src.color || WHITE);
+    else if (d.isMeshMatcapMaterial && modelColor.toUpperCase() === '#A9AEB8') d.color?.set('#F0F0F0'); // màu mặc định: matcap đất sét sáng như Meshy
     else d.color?.set(modelColor);
+  }
+  // Ảnh matcap đất sét (kiểu ZBrush / Meshy): vẽ một lần lúc chạy, không cần file ngoài.
+  // Đèn chính chếch trên-trái-trước, mép tối dần để nổi chi tiết điêu khắc.
+  let matcapTex = null;
+  function clayMatcap() {
+    if (matcapTex) return matcapTex;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), img = g.createImageData(N, N);
+    const L = new THREE.Vector3(-0.35, 0.55, 0.76).normalize(), H = L.clone().add(new THREE.Vector3(0, 0, 1)).normalize();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const nx = (x + 0.5) / N * 2 - 1, ny = 1 - (y + 0.5) / N * 2, r2 = nx * nx + ny * ny;
+      const nz = Math.sqrt(Math.max(0, 1 - Math.min(r2, 1)));
+      const dif = Math.max(0, nx * L.x + ny * L.y + nz * L.z);
+      const spec = Math.pow(Math.max(0, nx * H.x + ny * H.y + nz * H.z), 28) * 0.18;
+      const rim = Math.pow(nz, 0.55);                  // mép tối
+      const fill = 0.12 * Math.max(0, -ny * 0.5 + 0.5); // ánh hắt nhẹ từ dưới
+      const v = Math.min(1, (0.16 + 0.84 * dif) * (0.35 + 0.65 * rim) + fill * rim + spec);
+      const k = (y * N + x) * 4, b = Math.round(255 * Math.pow(v, 0.9));
+      img.data[k] = b; img.data[k + 1] = b; img.data[k + 2] = b; img.data[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    matcapTex = new THREE.CanvasTexture(c); matcapTex.colorSpace = THREE.SRGBColorSpace;
+    return matcapTex;
   }
   function display(m, kind) {
     let e = dispMats.get(m); if (!e) { e = {}; dispMats.set(m, e); }
     if (!e[kind]) {
-      const d = kind === 'lit' ? m.clone() : new THREE.MeshBasicMaterial({
-        map: m.map || null, alphaMap: m.alphaMap || null, vertexColors: m.vertexColors, transparent: m.transparent,
-        opacity: m.opacity, alphaTest: m.alphaTest, side: m.side
-      });
+      const common = { map: m.map || null, alphaMap: m.alphaMap || null, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side };
+      const d = kind === 'lit' ? m.clone()
+        : kind === 'matcap' ? new THREE.MeshMatcapMaterial({ ...common, matcap: clayMatcap(), normalMap: m.normalMap || null, normalScale: m.normalScale?.clone() })
+        : new THREE.MeshBasicMaterial(common);
       d.userData.src = m; tint(d); e[kind] = d;
     }
     return e[kind];
@@ -285,7 +309,7 @@ export function createViewer(container, mv) {
     if (!root) return;
     const meshes = [];
     root.traverse(o => { if (o.isMesh && !o.userData.isWire && !o.isInstancedMesh) meshes.push(o); });
-    const kind = viewMode === 'unlit' ? 'unlit' : 'lit', showWire = viewMode === 'wire' || overlay;
+    const kind = viewMode === 'unlit' ? 'unlit' : viewMode === 'matcap' ? 'matcap' : 'lit', showWire = viewMode === 'wire' || overlay;
     for (const m of meshes) {
       if (!m.userData.orig) m.userData.orig = m.material;
       const src = m.userData.orig;
@@ -301,7 +325,7 @@ export function createViewer(container, mv) {
   }
   function setView(mode) { viewMode = mode; applyView(); }
   function setOverlay(v) { overlay = v; applyView(); }
-  function setModelColor(c) { modelColor = c; dispMats.forEach(e => { e.lit && tint(e.lit); e.unlit && tint(e.unlit); }); dirty = true; }
+  function setModelColor(c) { modelColor = c; dispMats.forEach(e => { for (const k in e) tint(e[k]); }); dirty = true; }
   function setWireStyle({ color, width }) {
     if (color) wireUni.uColor.value.set(color);
     if (width) wireUni.uWidth.value = width * renderer.getPixelRatio() * 0.5; // mỗi cạnh do 2 tam giác chia đôi bề dày

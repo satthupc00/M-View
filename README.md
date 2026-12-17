@@ -24,7 +24,7 @@ Xem được model 3D: FBX, OBJ, GLB, GLTF (texture + animation), và chuyển �
 |---|---|
 | Xoay / dời / zoom | Kéo chuột trái / kéo chuột phải / lăn chuột |
 | Vừa khung | F hoặc double click |
-| Đổi chế độ Lit → Unlit → Wire / phủ lưới / lưới sàn | W / Q / G |
+| Đổi chế độ Matcap → Lit → Unlit → Wire / phủ lưới / lưới sàn | W / Q / G |
 | Phát / dừng animation | Space |
 
 Created by Mondiro

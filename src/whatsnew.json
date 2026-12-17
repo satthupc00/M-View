@@ -1,13 +1,12 @@
 {
-  "version": "1.2.2",
-  "date": "2026-12-16",
+  "version": "1.2.3",
+  "date": "2026-12-17",
   "new": [
-    "Bộ nhớ tạm cho ảnh nặng (PSD, PSB, TIFF, TGA): ảnh đã mở được giữ lại tới khi tắt app, lướt vòng lại hiện ngay không phải đọc lại",
-    "Tự đọc sẵn ảnh nặng kế tiếp theo chiều đang lướt, giống QuickView của ACDSee"
+    "Chế độ xem Matcap kiểu đất sét xám (giống Meshy / ZBrush), nổi rõ chi tiết điêu khắc; là chế độ mặc định khi mở model"
   ],
   "improved": [
-    "Thanh thông tin dưới cùng ghi \"từ bộ nhớ tạm\" khi ảnh được lấy lại từ bộ nhớ tạm",
-    "Bộ nhớ tạm tự giới hạn theo RAM máy (tối đa 2.5 GB hoặc 1/4 RAM), đầy thì bỏ ảnh xem lâu nhất; file bị sửa sẽ được đọc lại"
+    "Phần có texture vẫn hiện màu texture trong Matcap, kèm bóng đổ đất sét",
+    "Thứ tự chế độ: Matcap → Lit → Unlit → Wire (phím W); Lit vẫn giữ để xem vật liệu PBR"
   ],
   "fixed": []
 }

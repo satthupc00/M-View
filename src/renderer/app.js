@@ -4,8 +4,8 @@ const stage = $('#stage'), wrap = $('#wrap');
 const BGS = ['#2B2D31', '#1F2126', '#000000', '#808080', '#FFFFFF', '#E8E2D6'];
 const NAMES = { jpg: 'JPG', jpeg: 'JPG', jfif: 'JPG', tif: 'TIFF', tiff: 'TIFF' };
 
-const S = { bg: BGS[0], alpha: true, upscale: false, pixel: true, view3d: 'lit', overlay3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
-const VIEWS = { lit: 'Lit', unlit: 'Unlit', wire: 'Wire' };
+const S = { bg: BGS[0], alpha: true, upscale: false, pixel: true, view3d: 'matcap', overlay3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
+const VIEWS = { matcap: 'Matcap', lit: 'Lit', unlit: 'Unlit', wire: 'Wire' };
 const MODEL_COLORS = ['#A9AEB8', '#FFFFFF', '#8D929C', '#E8C39E', '#7FB2FF', '#E5383B'];
 const WIRE_COLORS = ['#000000', '#FFFFFF', '#E5383B', '#3D9BFF', '#3DDC8A', '#F2B84B'];
 let list = [], idx = -1, file = null, info = null, dec = null;
@@ -774,6 +774,7 @@ mv.onOpenFile(p => openFile(p));
   version = d.version;
   Object.assign(S, d.settings);
   if (S.view3d === 'litwire') { S.view3d = 'lit'; S.overlay3d = true; } // chế độ cũ (bản 1.1.x)
+  if (!S.matcapIntro) { if (S.view3d === 'lit') S.view3d = 'matcap'; S.matcapIntro = true; mv.setSettings({ view3d: S.view3d, matcapIntro: true }); } // bản 1.2.3: Matcap thành mặc định
   stage.style.setProperty('--bg', S.bg); $('#bgDot').style.background = S.bg;
   $('#bAlpha').classList.toggle('on', S.alpha);
   document.body.classList.toggle('fs', d.fullscreen);
