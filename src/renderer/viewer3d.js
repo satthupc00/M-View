@@ -40,7 +40,7 @@ export function createViewer(container, mv) {
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: null, RIGHT: THREE.MOUSE.PAN };
 
   let grid = null, root = null, mixer = null, actions = [], cur = -1, playing = false;
-  let viewMode = 'matcap', overlay = false, modelColor = '#A9AEB8', loadGen = 0, showGrid = true, dirty = true, raf = 0, active = false, tween = null;
+  let viewMode = 'matcap', overlay = false, noTex = false, modelColor = '#A9AEB8', loadGen = 0, showGrid = true, dirty = true, raf = 0, active = false, tween = null;
   let tPrev = performance.now();
   const delta = () => { const n = performance.now(), d = (n - tPrev) / 1000; tPrev = n; return Math.min(d, 0.1); };
   let lastEmit = 0;
@@ -92,7 +92,7 @@ export function createViewer(container, mv) {
     if (!root) return;
     scene.remove(root);
     overlays.forEach(ov => ov.geometry.dispose()); overlays.clear();
-    dispMats.forEach(e => { e.lit?.dispose(); e.unlit?.dispose(); e.matcap?.dispose(); }); dispMats.clear();
+    dispMats.forEach(e => { for (const k in e) e[k].dispose(); }); dispMats.clear();
     root.traverse(o => {
       if (o.userData.isWire) return;
       o.geometry?.dispose();
@@ -297,10 +297,13 @@ export function createViewer(container, mv) {
   function display(m, kind) {
     let e = dispMats.get(m); if (!e) { e = {}; dispMats.set(m, e); }
     if (!e[kind]) {
-      const common = { map: m.map || null, alphaMap: m.alphaMap || null, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side };
-      const d = kind === 'lit' ? m.clone()
-        : kind === 'matcap' ? new THREE.MeshMatcapMaterial({ ...common, matcap: clayMatcap(), normalMap: m.normalMap || null, normalScale: m.normalScale?.clone() })
+      const hideTex = kind.endsWith('-nt'); // chế độ "− Texture": bỏ texture màu, giữ normal map
+      const base = kind.replace('-nt', '');
+      const common = { map: hideTex ? null : m.map || null, alphaMap: m.alphaMap || null, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side };
+      const d = base === 'lit' ? m.clone()
+        : base === 'matcap' ? new THREE.MeshMatcapMaterial({ ...common, matcap: clayMatcap(), normalMap: m.normalMap || null, normalScale: m.normalScale?.clone() })
         : new THREE.MeshBasicMaterial(common);
+      if (hideTex && base === 'lit') { d.map = null; d.emissiveMap = null; }
       d.userData.src = m; tint(d); e[kind] = d;
     }
     return e[kind];
@@ -309,7 +312,7 @@ export function createViewer(container, mv) {
     if (!root) return;
     const meshes = [];
     root.traverse(o => { if (o.isMesh && !o.userData.isWire && !o.isInstancedMesh) meshes.push(o); });
-    const kind = viewMode === 'unlit' ? 'unlit' : viewMode === 'matcap' ? 'matcap' : 'lit', showWire = viewMode === 'wire' || overlay;
+    const kind = (viewMode === 'unlit' ? 'unlit' : viewMode === 'matcap' ? 'matcap' : 'lit') + (noTex ? '-nt' : ''), showWire = viewMode === 'wire' || overlay;
     for (const m of meshes) {
       if (!m.userData.orig) m.userData.orig = m.material;
       const src = m.userData.orig;
@@ -325,6 +328,7 @@ export function createViewer(container, mv) {
   }
   function setView(mode) { viewMode = mode; applyView(); }
   function setOverlay(v) { overlay = v; applyView(); }
+  function setNoTex(v) { noTex = v; applyView(); }
   function setModelColor(c) { modelColor = c; dispMats.forEach(e => { for (const k in e) tint(e[k]); }); dirty = true; }
   function setWireStyle({ color, width }) {
     if (color) wireUni.uColor.value.set(color);
@@ -368,7 +372,7 @@ export function createViewer(container, mv) {
   function snapshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); }
 
   return {
-    load, frame, zoom, forExport, setView, setOverlay, setModelColor, setWireStyle, setGrid, setBg, play, togglePlay, seek, snapshot,
+    load, frame, zoom, forExport, setView, setOverlay, setNoTex, setModelColor, setWireStyle, setGrid, setBg, play, togglePlay, seek, snapshot,
     get view() { return viewMode; }, get overlay() { return overlay; }, get grid() { return showGrid; },
     get clips() { return actions.map(a => ({ name: a.getClip().name || 'Animation', duration: a.getClip().duration })); },
     get current() { return cur; }, get playing() { return playing; },

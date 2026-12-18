@@ -4,7 +4,7 @@ const stage = $('#stage'), wrap = $('#wrap');
 const BGS = ['#2B2D31', '#1F2126', '#000000', '#808080', '#FFFFFF', '#E8E2D6'];
 const NAMES = { jpg: 'JPG', jpeg: 'JPG', jfif: 'JPG', tif: 'TIFF', tiff: 'TIFF' };
 
-const S = { bg: BGS[0], alpha: true, upscale: false, pixel: true, view3d: 'matcap', overlay3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
+const S = { bg: BGS[0], alpha: true, upscale: false, pixel: true, view3d: 'matcap', overlay3d: false, noTex3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
 const VIEWS = { matcap: 'Matcap', lit: 'Lit', unlit: 'Unlit', wire: 'Wire' };
 const MODEL_COLORS = ['#A9AEB8', '#FFFFFF', '#8D929C', '#E8C39E', '#7FB2FF', '#E5383B'];
 const WIRE_COLORS = ['#000000', '#FFFFFF', '#E5383B', '#3D9BFF', '#3DDC8A', '#F2B84B'];
@@ -281,7 +281,7 @@ async function show3D(p, my) {
   if (my !== token) return;
   is3D = true; document.body.classList.add('is3d'); $('#v3d').hidden = false;
   el = null; dec = null; wrap.replaceChildren(); showMsg(null);
-  v.setBg(S.bg); v.setWireStyle({ color: S.wireColor, width: S.wireWidth }); v.setModelColor(S.modelColor); v.setOverlay(S.overlay3d); v.setView(S.view3d); v.show();
+  v.setBg(S.bg); v.setWireStyle({ color: S.wireColor, width: S.wireWidth }); v.setModelColor(S.modelColor); v.setOverlay(S.overlay3d); v.setNoTex(S.noTex3d); v.setView(S.view3d); v.show();
   m3 = null; animKey = '';
   m3 = await v.load(p, { size: info?.size, onProgress: prog3d });
   hideProg();
@@ -314,9 +314,12 @@ $('#r3Time').oninput = e => { if (v3.playing) v3.togglePlay(); v3.seek(+e.target
 function markView() {
   document.querySelectorAll('#seg3 button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view3d));
   $('#b3Ov').classList.toggle('on', S.overlay3d); $('#b3Ov').disabled = S.view3d === 'wire';
+  $('#b3Tex').classList.toggle('on', S.noTex3d); $('#b3Tex').disabled = S.view3d === 'wire';
 }
 function setOverlay3d(v) { S.overlay3d = v; mv.setSettings({ overlay3d: v }); v3?.setOverlay(v); markView(); }
 $('#b3Ov').onclick = () => setOverlay3d(!S.overlay3d);
+function setNoTex3d(v) { S.noTex3d = v; mv.setSettings({ noTex3d: v }); v3?.setNoTex(v); markView(); }
+$('#b3Tex').onclick = () => setNoTex3d(!S.noTex3d);
 function setModelColor(c) { S.modelColor = c; mv.setSettings({ modelColor: c }); v3?.setModelColor(c); }
 function setView3d(mode) { S.view3d = mode; mv.setSettings({ view3d: mode }); v3?.setView(mode); markView(); }
 function cycleView3d() { const k = Object.keys(VIEWS); setView3d(k[(k.indexOf(S.view3d) + 1) % k.length]); }
@@ -505,6 +508,7 @@ function openCtx(x, y) {
     it('fs', 'fs', document.body.classList.contains('fs') ? 'Thoát toàn màn hình' : 'Toàn màn hình', 'Chuột giữa'),
     it('view', 'grid', `Chế độ xem: ${VIEWS[S.view3d]}`, 'W'),
     it('ov', 'grid', `${S.overlay3d ? 'Bỏ' : 'Phủ'} lưới lên model`, 'Q', S.view3d !== 'wire'),
+    it('tex', 'grid', `${S.noTex3d ? 'Hiện' : 'Ẩn'} texture`, 'T', S.view3d !== 'wire'),
     it('grid3', 'grid', `${v3.grid ? 'Ẩn' : 'Hiện'} lưới sàn`, 'G'),
     ...(v3.clips.length ? [it('play', 'rot', v3.playing ? 'Dừng animation' : 'Phát animation', 'Space')] : []),
     '<hr>',
@@ -555,6 +559,7 @@ function run(a) {
     case 'alpha': return setAlpha(!S.alpha);
     case 'view': return cycleView3d();
     case 'ov': return setOverlay3d(!S.overlay3d);
+    case 'tex': return setNoTex3d(!S.noTex3d);
     case 'conv-glb': return convert3d('glb');
     case 'conv-fbx': return convert3d('fbx');
     case 'conv-obj': return convert3d('obj');
@@ -749,6 +754,7 @@ document.addEventListener('keydown', e => {
   if (is3D && !ctrl) { // phím riêng khi xem 3D
     if (k === 'w' || k === 'W') { cycleView3d(); return; }
     if (k === 'q' || k === 'Q') { setOverlay3d(!S.overlay3d); return; }
+    if (k === 't' || k === 'T') { setNoTex3d(!S.noTex3d); return; }
     if (k === 'g' || k === 'G') { $('#b3Grid').click(); return; }
     if (k === ' ') { e.preventDefault(); v3.togglePlay(); return; }
     if (k === 'f' || k === 'F') { v3.frame(true); return; }

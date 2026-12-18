@@ -1,12 +1,11 @@
 {
-  "version": "1.2.3",
-  "date": "2026-12-17",
+  "version": "1.2.4",
+  "date": "2026-12-18",
   "new": [
-    "Chế độ xem Matcap kiểu đất sét xám (giống Meshy / ZBrush), nổi rõ chi tiết điêu khắc; là chế độ mặc định khi mở model"
+    "Nút \"− Texture\" (phím T) khi xem 3D: ẩn texture màu để xem hình khối, model hiện bằng màu model trong Cài đặt; dùng được với Matcap, Lit và Unlit"
   ],
   "improved": [
-    "Phần có texture vẫn hiện màu texture trong Matcap, kèm bóng đổ đất sét",
-    "Thứ tự chế độ: Matcap → Lit → Unlit → Wire (phím W); Lit vẫn giữ để xem vật liệu PBR"
+    "Khi ẩn texture vẫn giữ normal map nên chi tiết bề mặt không mất; app nhớ trạng thái nút cho lần mở sau"
   ],
   "fixed": []
 }
