@@ -71,6 +71,13 @@ function apply(anim) {
   renderMeta();
 }
 function flashZoom() { const t = $('#ztip'); t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 280); }
+// Tự vừa khung (phím 0): mọi ảnh, kể cả ảnh nhỏ, đều phóng vừa khung cửa sổ, giữ khi chuyển ảnh
+function setAutoFit(on, quiet) {
+  S.upscale = on; mv.setSettings({ upscale: on }); markAutoFit();
+  if (el && !is3D) setFit(true);
+  if (!quiet) toast(on ? 'Tự vừa khung: BẬT (phím 0 để tắt)' : 'Tự vừa khung: TẮT, ảnh nhỏ giữ nguyên 100%');
+}
+function markAutoFit() { $('#zVal').classList.toggle('on', S.upscale); $('#zVal').title = S.upscale ? 'Đang tự vừa khung (phím 0 để tắt) · Fit ⇄ 1:1 (Ctrl+0)' : 'Fit ⇄ 1:1 (Ctrl+0) · Phím 0: tự vừa khung'; }
 function setFit(anim, fill) { if (is3D) { v3.frame(anim); return; } mode = fill ? 'fill' : 'fit'; scale = fitScale(fill); center(); apply(anim); }
 const refit = anim => setFit(anim, mode === 'fill');
 function zoomAt(f, cx, cy, anim) {
@@ -602,7 +609,7 @@ function openSettings() {
     <section><h4>Khung xem</h4>
       <div class="row"><span class="grow">Màu nền ngoài ảnh</span><div class="sw" id="sSw">${BGS.map(c => `<i style="background:${c}" class="${c === S.bg ? 'on' : ''}" data-c="${c}" title="${c}"></i>`).join('')}</div><input type="color" id="sPick" value="${S.bg}" title="Chọn màu khác"></div>
       <label class="row"><input type="checkbox" id="sAlpha" ${S.alpha ? 'checked' : ''}><span class="grow">Hiện nền caro cho ảnh có alpha</span><kbd>A</kbd></label>
-      <label class="row"><input type="checkbox" id="sUp" ${S.upscale ? 'checked' : ''}><span class="grow">Phóng to ảnh nhỏ cho đầy khung khi Fit</span></label>
+      <label class="row"><input type="checkbox" id="sUp" ${S.upscale ? 'checked' : ''}><span class="grow">Tự phóng mọi ảnh vừa khung (cả ảnh nhỏ)</span><kbd>0</kbd></label>
       <label class="row"><input type="checkbox" id="sPix" ${S.pixel ? 'checked' : ''}><span class="grow">Hiện rõ từng pixel khi zoom từ 200%</span></label>
     </section>
     <section><h4>Xem 3D</h4>
@@ -642,7 +649,7 @@ function openSettings() {
   const fillW = () => ww.style.setProperty('--fill', ((ww.value - ww.min) / (ww.max - ww.min) * 100) + '%');
   fillW();
   ww.oninput = () => { fillW(); v.querySelector('#sWireWv').textContent = (+ww.value).toFixed(1) + ' px'; setWireStyle({ wireWidth: +ww.value }); };
-  v.querySelector('#sUp').onchange = e => { S.upscale = e.target.checked; mv.setSettings({ upscale: S.upscale }); if (mode === 'fit') setFit(true); };
+  v.querySelector('#sUp').onchange = e => setAutoFit(e.target.checked, true);
   v.querySelector('#sPix').onchange = e => { S.pixel = e.target.checked; mv.setSettings({ pixel: S.pixel }); apply(false); };
   refreshAssoc();
 }
@@ -742,6 +749,7 @@ document.addEventListener('keydown', e => {
   }
   if ($('.veil')) return;
   if (ctrl && (e.code === 'Digit0' || e.code === 'Numpad0')) { e.preventDefault(); toggle11(); return; }
+  if (!ctrl && !e.altKey && (e.code === 'Digit0' || e.code === 'Numpad0')) { e.preventDefault(); if (is3D) v3.frame(true); else setAutoFit(!S.upscale); return; }
   if (ctrl && k.toLowerCase() === 'o') { e.preventDefault(); openDialog(); return; }
   if (ctrl && k.toLowerCase() === 'n') { e.preventDefault(); mv.newWindow(file); return; }
   if (ctrl && k.toLowerCase() === 'w') { e.preventDefault(); window.close(); return; }
@@ -779,6 +787,7 @@ mv.onOpenFile(p => openFile(p));
   const d = await mv.init();
   version = d.version;
   Object.assign(S, d.settings);
+  markAutoFit();
   if (S.view3d === 'litwire') { S.view3d = 'lit'; S.overlay3d = true; } // chế độ cũ (bản 1.1.x)
   if (!S.matcapIntro) { if (S.view3d === 'lit') S.view3d = 'matcap'; S.matcapIntro = true; mv.setSettings({ view3d: S.view3d, matcapIntro: true }); } // bản 1.2.3: Matcap thành mặc định
   stage.style.setProperty('--bg', S.bg); $('#bgDot').style.background = S.bg;

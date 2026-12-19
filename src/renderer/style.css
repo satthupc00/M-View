@@ -219,3 +219,4 @@ body.is3d #bAlpha,body.is3d .rotbtns{display:none}
 .pbar.ind i{width:35%;transform:none;animation:pind 1.1s ease-in-out infinite}
 @keyframes pind{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 .swo{display:flex;align-items:center;gap:6px}
+.zoomval.on{border-color:var(--red);background:var(--selected-bg);color:#fff}
