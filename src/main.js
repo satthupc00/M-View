@@ -190,8 +190,42 @@ ipcMain.handle('file-info', async (_e, file) => {
     const buf = await fsp.readFile(file);
     info.frames = ext === 'gif' ? gifFrames(buf) : webpFrames(buf);
   }
+  if (!info.decoded && !info.model) { try { info.dims = await imageDims(file, ext); } catch {} }
   return info;
 });
+
+// Đọc kích thước ảnh từ phần đầu file (không giải mã) để biết trước ảnh có quá lớn hay không
+async function imageDims(file, ext) {
+  const fh = await fsp.open(file, 'r');
+  try {
+    const head = Buffer.alloc(64);
+    await fh.read(head, 0, 64, 0);
+    if (head.readUInt32BE(0) === 0x89504e47) return { w: head.readUInt32BE(16), h: head.readUInt32BE(20) };
+    if (head.toString('latin1', 0, 3) === 'GIF') return { w: head.readUInt16LE(6), h: head.readUInt16LE(8) };
+    if (head.toString('latin1', 0, 2) === 'BM') return { w: Math.abs(head.readInt32LE(18)), h: Math.abs(head.readInt32LE(22)) };
+    if (head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP') {
+      const t = head.toString('latin1', 12, 16);
+      if (t === 'VP8X') return { w: 1 + head.readUIntLE(24, 3), h: 1 + head.readUIntLE(27, 3) };
+      if (t === 'VP8 ') return { w: head.readUInt16LE(26) & 0x3fff, h: head.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') { const b = head.readUInt32LE(21); return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 }; }
+      return null;
+    }
+    if (head[0] === 0xff && head[1] === 0xd8) {
+      // JPEG: đi qua các marker tới SOFn (EXIF có thể dài nên đọc từng đoạn)
+      let pos = 2; const b = Buffer.alloc(10);
+      for (let i = 0; i < 500; i++) {
+        const { bytesRead } = await fh.read(b, 0, 10, pos);
+        if (bytesRead < 4 || b[0] !== 0xff) return null;
+        const m = b[1];
+        if (m === 0xff) { pos++; continue; }
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { pos += 2; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: b.readUInt16BE(7), h: b.readUInt16BE(5) };
+        pos += 2 + b.readUInt16BE(2);
+      }
+    }
+    return null;
+  } finally { await fh.close(); }
+}
 
 // ---- Giải mã PSD/PSB/TIFF/TGA trong worker riêng ----
 // 2 worker: 'fg' cho ảnh đang mở, 'bg' để đọc sẵn ảnh kế tiếp mà không chặn ảnh đang mở

@@ -66,7 +66,7 @@ function apply(anim) {
   wrap.classList.toggle('checker', S.alpha);
   const { w, h } = stageSize();
   stage.classList.toggle('pan', effW() * scale > w + 1 || effH() * scale > h + 1);
-  const z = Math.round(scale * 100 * (dec?.scaled || 1)) + '%';
+  const z = Math.round(scale * 100 / (dec?.scaled || 1)) + '%';
   $('#zVal').textContent = z; $('#ztip').textContent = z;
   renderMeta();
 }
@@ -173,13 +173,36 @@ function cachePut(key, e) {
     decCache.delete(k); cacheBytes -= old.bytes; old.canvas.width = old.canvas.height = 0; // trả RAM
   }
 }
+/* Ảnh rất lớn: <img> của Chromium chỉ giải mã được tới ~8192 px mỗi cạnh, còn canvas
+   vẽ được tới 16384 px (Chromium tự chia nhỏ khi GPU không đủ). */
+const IMG_MAX = 8192, BIG_SIDE = 16384, BIG_AREA = 160e6;
+function makeCanvas(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); return c; }
+// PNG/JPG/WEBP/BMP/GIF quá lớn cho <img>: giải mã bằng createImageBitmap, quá giới hạn thì thu nhỏ
+async function decodeBig(p, dims) {
+  const blob = await (await fetch(mv.fileUrl(p))).blob();
+  const k = dims ? Math.ceil(Math.max(dims.w / BIG_SIDE, dims.h / BIG_SIDE, Math.sqrt(dims.w * dims.h / BIG_AREA), 1)) : 1;
+  const bm = k > 1
+    ? await createImageBitmap(blob, { resizeWidth: Math.max(1, Math.round(dims.w / k)), resizeHeight: Math.max(1, Math.round(dims.h / k)), resizeQuality: 'high' })
+    : await createImageBitmap(blob);
+  const w = bm.width, h = bm.height;
+  try {
+    const node = makeCanvas(w, h, ctx => ctx.drawImage(bm, 0, 0));
+    return { node, meta: { width: w, height: h, fullW: dims?.w || w, fullH: dims?.h || h, scaled: k } };
+  } finally { bm.close(); }
+}
+const needsBig = d => !!d && (Math.max(d.w, d.h) > IMG_MAX || d.w * d.h > BIG_AREA);
 function getDecoded(p, st, bg) {
   const key = cacheKey(p, st);
   if (pendingDec.has(key)) return pendingDec.get(key);
   const job = (async () => {
+    if (!DEC_EXTS.includes(extOf(p))) { // ảnh thường nhưng quá lớn
+      const r = await decodeBig(p, st.dims);
+      const e = { canvas: r.node, meta: r.meta, bytes: r.meta.width * r.meta.height * 4 };
+      cachePut(key, e); return e;
+    }
     const d = await mv.decode(p, bg);
-    const c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
-    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength), d.width, d.height), 0, 0);
+    const img = new ImageData(new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength), d.width, d.height);
+    const c = makeCanvas(d.width, d.height, ctx => ctx.putImageData(img, 0, 0));
     d.data = null;
     const e = { canvas: c, meta: d, bytes: d.width * d.height * 4 };
     cachePut(key, e);
@@ -224,18 +247,24 @@ async function load(p) {
     info = await mv.fileInfo(p);
     if (info.model) { await show3D(p, my); return; }
     let node, d = null;
-    if (info.decoded) {
+    if (info.decoded || needsBig(info.dims)) {
       // ảnh nặng: lấy từ bộ nhớ tạm nếu đã đọc trong phiên này (hoặc đang được đọc sẵn)
       const key = cacheKey(p, info), hit = cacheGet(key);
-      if (!hit && !pendingDec.has(key)) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${extOf(p).toUpperCase()}…`, null, info.size > 1048576 ? mb(info.size) : ''); }, 300);
-      else if (!hit) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${extOf(p).toUpperCase()}…`, null, 'Đã đọc sẵn một phần, sắp xong'); }, 300);
+      const what = info.decoded ? extOf(p).toUpperCase() : `ảnh lớn ${info.dims.w} × ${info.dims.h}`;
+      if (!hit && !pendingDec.has(key)) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${what}…`, null, info.size > 1048576 ? mb(info.size) : ''); }, 300);
+      else if (!hit) progT = setTimeout(() => { if (my === token) showProg(`Đang đọc ${what}…`, null, 'Đã đọc sẵn một phần, sắp xong'); }, 300);
       const entry = hit || await getDecoded(p, info, false);
       if (my !== token) return;
       node = entry.canvas; d = { ...entry.meta, cached: !!hit };
     } else {
       node = new Image(); node.crossOrigin = 'anonymous'; node.decoding = 'async'; node.draggable = false;
       node.src = mv.fileUrl(p);
-      await node.decode();
+      try { await node.decode(); }
+      catch (e) { // <img> từ chối (thường do ảnh quá lớn): thử lại bằng đường đọc ảnh lớn
+        if (my !== token) return;
+        const r = await decodeBig(p, info.dims).catch(() => { throw e; });
+        node = r.node; d = r.meta;
+      }
       if (my !== token) return;
     }
     leave3D();

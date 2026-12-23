@@ -1,12 +1,13 @@
 {
-  "version": "1.2.5",
-  "date": "2026-12-19",
-  "new": [
-    "Phím 0: bật/tắt chế độ tự vừa khung, mọi ảnh (kể cả ảnh nhỏ) đều phóng vừa khung cửa sổ và giữ nguyên khi chuyển ảnh"
-  ],
+  "version": "1.2.6",
+  "date": "2026-12-23",
+  "new": [],
   "improved": [
-    "Ô % zoom có viền đỏ khi đang tự vừa khung; app nhớ trạng thái cho lần mở sau (cùng tuỳ chọn trong Cài đặt → Khung xem)",
-    "Khi xem 3D, phím 0 đưa model về vừa khung"
+    "Ảnh PNG/JPG/WEBP/BMP/GIF rất lớn (từ khoảng 8000 px trở lên, ví dụ 12000 × 12000) giờ mở được, có thanh tiến trình khi đọc và được giữ trong bộ nhớ tạm để xem lại nhanh",
+    "Ảnh lớn hơn 16384 px hoặc 160 triệu điểm ảnh được tự thu nhỏ để xem, thanh dưới ghi \"xem thu nhỏ 1/k\" và kích thước gốc"
   ],
-  "fixed": []
+  "fixed": [
+    "Ảnh khoảng 12000 × 12000 báo lỗi \"The source image cannot be decoded\"",
+    "Số % zoom của ảnh đang xem thu nhỏ hiển thị sai (cao hơn thực tế)"
+  ]
 }
