@@ -141,6 +141,7 @@ function renderHeader() {
   $('#fpath').textContent = has ? file : 'Chưa mở ảnh';
   $('#fpath').title = has ? file : '';
   stage.classList.toggle('single', list.length < 2);
+  markLoop();
   ['#zOut', '#zIn', '#zVal', '#bRotL', '#bRotR'].forEach(s => { $(s).disabled = !el && !is3D; });
   if (is3D) $('#zVal').textContent = '3D'; else if (!el) $('#zVal').textContent = '–';
 }
@@ -407,7 +408,25 @@ async function openFile(p) {
   } else idx = same;
   await load(list[idx]);
 }
-function nav(d) { if (list.length < 2) return; lastDir = d < 0 ? -1 : 1; idx = (idx + d + list.length) % list.length; load(list[idx]); }
+function nav(d) {
+  if (list.length < 2) return;
+  lastDir = d < 0 ? -1 : 1;
+  const n = idx + d;
+  if (S.noLoop && (n < 0 || n >= list.length)) { // đã khoá vòng lặp: dừng ở ảnh đầu/cuối
+    const now = performance.now(); if (now - endToastT > 900) { endToastT = now; toast(n < 0 ? 'Đây là ảnh đầu tiên' : 'Đã tới ảnh cuối cùng'); }
+    return;
+  }
+  idx = (n + list.length) % list.length; load(list[idx]);
+}
+let endToastT = 0;
+// Nút khoá vòng lặp (phím L): bật thì lướt tới ảnh cuối sẽ dừng, không quay lại ảnh đầu
+function setNoLoop(on) { S.noLoop = on; mv.setSettings({ noLoop: on }); markLoop(); toast(on ? 'Đã khoá: dừng ở ảnh cuối, không vòng lại ảnh đầu' : 'Đã mở khoá: lướt vòng lại ảnh đầu'); }
+function markLoop() {
+  const b = $('#bLoop'); b.classList.toggle('on', !!S.noLoop);
+  b.title = S.noLoop ? 'Đang khoá: dừng ở ảnh cuối, không vòng lại (L)' : 'Lướt vòng lại ảnh đầu: BẬT, bấm để khoá (L)';
+  stage.classList.toggle('at-first', !!S.noLoop && idx === 0);
+  stage.classList.toggle('at-last', !!S.noLoop && idx === list.length - 1);
+}
 function navTo(i) { if (!list.length) return; idx = i; load(list[idx]); }
 
 /* ---------- lệnh ---------- */
@@ -493,6 +512,7 @@ $('#zVal').onclick = () => toggle11();
 $('#bRotL').onclick = () => rotate(-90);
 $('#bRotR').onclick = () => rotate(90);
 $('#bAlpha').onclick = () => setAlpha(!S.alpha);
+$('#bLoop').onclick = e => { e.currentTarget.blur(); setNoLoop(!S.noLoop); };
 $('#bBg').onclick = cycleBg;
 $('#bSet').onclick = () => openSettings();
 $('#bOpen').onclick = openDialog;
@@ -806,6 +826,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'Delete') trashCurrent();
   else if (k === 'r' || k === 'R') rotate(e.shiftKey ? -90 : 90);
   else if (k === 'a' || k === 'A') setAlpha(!S.alpha);
+  else if ((k === 'l' || k === 'L') && !ctrl) setNoLoop(!S.noLoop);
   else if (k === 'b' || k === 'B') cycleBg();
   else if (k === 'f' || k === 'F') { if (el) setFit(true); }
 });
@@ -816,7 +837,7 @@ mv.onOpenFile(p => openFile(p));
   const d = await mv.init();
   version = d.version;
   Object.assign(S, d.settings);
-  markAutoFit();
+  markAutoFit(); markLoop();
   if (S.view3d === 'litwire') { S.view3d = 'lit'; S.overlay3d = true; } // chế độ cũ (bản 1.1.x)
   if (!S.matcapIntro) { if (S.view3d === 'lit') S.view3d = 'matcap'; S.matcapIntro = true; mv.setSettings({ view3d: S.view3d, matcapIntro: true }); } // bản 1.2.3: Matcap thành mặc định
   stage.style.setProperty('--bg', S.bg); $('#bgDot').style.background = S.bg;

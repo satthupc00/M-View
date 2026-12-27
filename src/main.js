@@ -35,7 +35,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'mview', privileges: { standard:
 
 // ---- Settings ----
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json');
-const DEFAULTS = { bounds: null, maximized: false, bg: '#2B2D31', alpha: true, upscale: false, pixel: true, view3d: 'matcap', overlay3d: false, noTex3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
+const DEFAULTS = { bounds: null, maximized: false, bg: '#2B2D31', alpha: true, upscale: false, noLoop: false, pixel: true, view3d: 'matcap', overlay3d: false, noTex3d: false, modelColor: '#A9AEB8', wireColor: '#000000', wireWidth: 1.2 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch {}
 let saveTimer = null;

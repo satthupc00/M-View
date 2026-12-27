@@ -56,6 +56,8 @@ kbd{font:600 11px/1 "Segoe UI",system-ui;background:var(--panel);border:1px soli
 .imgwrap.pixel>*{image-rendering:pixelated}
 .nav{position:absolute;top:0;bottom:0;width:90px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity var(--t-med) ease;cursor:pointer}
 .nav.l{left:0} .nav.r{right:0}
+.stage.at-first .nav.l,.stage.at-last .nav.r{opacity:0!important;pointer-events:none}
+#bLoop .i-lock,#bLoop.on .i-loop{display:none} #bLoop.on .i-lock{display:block}
 .stage:hover .nav{opacity:.45} .stage .nav:hover{opacity:1}
 .stage.single .nav{display:none}
 .nav i{width:40px;height:40px;border-radius:50%;background:rgba(31,33,38,.75);border:1px solid var(--line);display:grid;place-items:center;transition:transform var(--t-med) var(--ease-out)}

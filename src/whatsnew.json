@@ -1,13 +1,11 @@
 {
-  "version": "1.2.6",
-  "date": "2026-12-23",
-  "new": [],
-  "improved": [
-    "Ảnh PNG/JPG/WEBP/BMP/GIF rất lớn (từ khoảng 8000 px trở lên, ví dụ 12000 × 12000) giờ mở được, có thanh tiến trình khi đọc và được giữ trong bộ nhớ tạm để xem lại nhanh",
-    "Ảnh lớn hơn 16384 px hoặc 160 triệu điểm ảnh được tự thu nhỏ để xem, thanh dưới ghi \"xem thu nhỏ 1/k\" và kích thước gốc"
+  "version": "1.2.7",
+  "date": "2026-12-27",
+  "new": [
+    "Nút khoá vòng lặp cạnh nút phóng to (phím L): khi bật, lướt ảnh bằng lăn chuột, phím mũi tên hay nút ‹ › sẽ dừng ở ảnh cuối/đầu, không quay vòng lại nữa"
   ],
-  "fixed": [
-    "Ảnh khoảng 12000 × 12000 báo lỗi \"The source image cannot be decoded\"",
-    "Số % zoom của ảnh đang xem thu nhỏ hiển thị sai (cao hơn thực tế)"
-  ]
+  "improved": [
+    "Khi đã khoá, chạm tới ảnh cuối/đầu sẽ có thông báo nhỏ và mũi tên phía đó được ẩn; app nhớ trạng thái khoá cho lần mở sau"
+  ],
+  "fixed": []
 }
