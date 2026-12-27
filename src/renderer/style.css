@@ -222,3 +222,4 @@ body.is3d #bAlpha,body.is3d .rotbtns{display:none}
 @keyframes pind{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 .swo{display:flex;align-items:center;gap:6px}
 .zoomval.on{border-color:var(--red);background:var(--selected-bg);color:#fff}
+.row small.hint{display:block;font-size:11px;color:var(--muted);margin-top:2px}

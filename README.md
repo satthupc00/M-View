@@ -8,7 +8,7 @@ Xem được model 3D: FBX, OBJ, GLB, GLTF (texture + animation), và chuyển �
 | Thao tác | Phím / chuột |
 |---|---|
 | Ảnh trước / sau | ← → hoặc lăn chuột |
-| Khoá vòng lặp (dừng ở ảnh cuối, không quay lại ảnh đầu) | L hoặc nút ⇥ cạnh nút phóng to |
+| Khoá nhanh vòng lặp trong lần mở này (dừng ở ảnh cuối, không quay lại ảnh đầu) | L hoặc nút ⇥ cạnh nút phóng to (mặc định khi mở app chỉnh trong Cài đặt → Khung xem) |
 | Zoom | + − hoặc Ctrl + lăn chuột |
 | 1:1 ⇄ vừa khung | Ctrl+0 hoặc double click |
 | Tự vừa khung mọi ảnh (bật/tắt) | 0 |

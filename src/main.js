@@ -41,8 +41,9 @@ try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'ut
 let saveTimer = null;
 function saveSettings() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch {} }, 300);
+  saveTimer = setTimeout(flushSettings, 300);
 }
+function flushSettings() { saveTimer = null; try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch {} }
 
 // ---- Windows ----
 const pending = new Map(); // webContents.id -> file
@@ -136,6 +137,7 @@ app.whenReady().then(() => {
   setTimeout(() => checkUpdate(false), 3000);
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { if (saveTimer) { clearTimeout(saveTimer); flushSettings(); } }); // tắt app ngay sau khi đổi cài đặt vẫn lưu kịp
 
 // ---- Thông tin file ----
 function gifFrames(buf) {
@@ -168,7 +170,7 @@ function webpFrames(buf) {
 ipcMain.handle('init', e => ({
   file: pending.get(e.sender.id) || null,
   version: app.getVersion(),
-  settings: { bg: settings.bg, alpha: settings.alpha, upscale: settings.upscale, pixel: settings.pixel, view3d: settings.view3d, matcapIntro: settings.matcapIntro, overlay3d: settings.overlay3d, noTex3d: settings.noTex3d, modelColor: settings.modelColor, wireColor: settings.wireColor, wireWidth: settings.wireWidth },
+  settings: { bg: settings.bg, alpha: settings.alpha, upscale: settings.upscale, noLoop: settings.noLoop, pixel: settings.pixel, view3d: settings.view3d, matcapIntro: settings.matcapIntro, overlay3d: settings.overlay3d, noTex3d: settings.noTex3d, modelColor: settings.modelColor, wireColor: settings.wireColor, wireWidth: settings.wireWidth },
   fullscreen: BrowserWindow.fromWebContents(e.sender)?.isFullScreen() || false
 }));
 
