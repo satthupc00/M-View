@@ -78,6 +78,19 @@ function setAutoFit(on, quiet) {
   if (!quiet) toast(on ? 'Tự vừa khung: BẬT (phím 0 để tắt)' : 'Tự vừa khung: TẮT, ảnh nhỏ giữ nguyên 100%');
 }
 function markAutoFit() { $('#zVal').classList.toggle('on', S.upscale); $('#zVal').title = S.upscale ? 'Đang tự vừa khung (phím 0 để tắt) · Fit ⇄ 1:1 (Ctrl+0)' : 'Fit ⇄ 1:1 (Ctrl+0) · Phím 0: tự vừa khung'; }
+// Khung app vừa ảnh (Ctrl+F): đang vừa khung thì lấy ảnh cỡ 100%, đang zoom thì giữ đúng mức zoom đó
+async function fitWindow() {
+  if (is3D || !el) { toast('Mở một ảnh để dùng "Khung app vừa ảnh"'); return; }
+  if (document.body.classList.contains('fs')) { toast('Thoát toàn màn hình trước khi chỉnh khung app'); return; }
+  const fitMode = mode === 'fit' || mode === 'fill', z = fitMode ? 1 : scale;
+  const { w, h } = stageSize();
+  const resized = new Promise(res => { let n = 0; const ro = new ResizeObserver(() => { if (++n > 1) { ro.disconnect(); res(); } }); ro.observe(stage); setTimeout(() => { ro.disconnect(); res(); }, 500); }); // lần gọi đầu là lúc bắt đầu theo dõi
+  const k = await mv.fitWindow({ imgW: effW() * z, imgH: effH() * z, chromeW: innerWidth - w, chromeH: innerHeight - h });
+  if (k == null) return;
+  await resized; await new Promise(r => requestAnimationFrame(r));
+  if (fitMode) setFit(false); else { scale = z * k; if (k < 1) mode = 'free'; center(); apply(false); }
+  toast(k < 1 ? `Khung app vừa ảnh (ảnh lớn hơn màn hình, thu còn ${Math.round(z * k * 100 / (dec?.scaled || 1))}%)` : 'Khung app vừa ảnh');
+}
 function setFit(anim, fill) { if (is3D) { v3.frame(anim); return; } mode = fill ? 'fill' : 'fit'; scale = fitScale(fill); center(); apply(anim); }
 const refit = anim => setFit(anim, mode === 'fill');
 function zoomAt(f, cx, cy, anim) {
@@ -579,6 +592,7 @@ function openCtx(x, y) {
     ...(view || [
     mode === 'one' ? it('fit', 'fit', 'Vừa khung', 'Ctrl+0', has) : it('one', 'one', 'Kích thước thật 1:1', 'Ctrl+0', has),
     it('fill', 'fit', 'Phóng vừa khung app', 'Giữ trái + phải', has),
+    it('fitwin', 'win', 'Khung app vừa ảnh', 'Ctrl+F', has && !document.body.classList.contains('fs')),
     it('fs', 'fs', document.body.classList.contains('fs') ? 'Thoát toàn màn hình' : 'Toàn màn hình', 'Chuột giữa'),
     it('rotr', 'rot', 'Xoay phải 90°', 'Ctrl+→', has),
     it('rotl', 'rotl', 'Xoay trái 90°', 'Ctrl+←', has),
@@ -611,6 +625,7 @@ function run(a) {
     case 'open': return openDialog();
     case 'fit': return setFit(true);
     case 'fill': return setFit(true, true);
+    case 'fitwin': return fitWindow();
     case 'one': mode = 'free'; return toggle11();
     case 'fs': return mv.fullscreen();
     case 'rotr': return rotate(90);
@@ -809,6 +824,7 @@ document.addEventListener('keydown', e => {
   if (ctrl && k.toLowerCase() === 'w') { e.preventDefault(); window.close(); return; }
   if (ctrl && e.shiftKey && k.toLowerCase() === 'c') { e.preventDefault(); copyPath(); return; }
   if (ctrl && k.toLowerCase() === 'c') { e.preventDefault(); copyImage(); return; }
+  if (ctrl && !e.shiftKey && k.toLowerCase() === 'f') { e.preventDefault(); fitWindow(); return; }
   if (ctrl && k.toLowerCase() === 'e') { e.preventDefault(); if (file) mv.showInFolder(file); return; }
   if (k === 'F11') { e.preventDefault(); mv.fullscreen(); return; }
   if (k === '+' || k === '=' || e.code === 'NumpadAdd') { e.preventDefault(); zoomAt(1.25, null, null, true); return; }

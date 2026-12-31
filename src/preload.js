@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('mv', {
   convertBase: (src, ext) => call('convert-base', src, ext),
   writeFiles: (dir, files) => call('write-files', dir, files),
   fullscreen: on => call('fullscreen', on),
+  fitWindow: r => call('fit-window', r),
   openDialog: () => call('open-dialog'),
   whatsNew: () => call('whatsnew'),
   assocStatus: () => call('assoc-status'),

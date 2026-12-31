@@ -1,14 +1,13 @@
 {
-  "version": "1.2.8",
-  "date": "2026-12-27",
+  "version": "1.2.9",
+  "date": "2026-12-31",
   "new": [
-    "Cài đặt → Khung xem: thêm ô \"Khoá vòng lặp khi mở app\", chọn trạng thái mặc định mỗi lần mở app"
+    "Menu chuột phải → \"Khung app vừa ảnh\" (Ctrl+F): tự đổi cỡ cửa sổ cho vừa ảnh đang xem. Đang vừa khung thì lấy ảnh cỡ 100%, đang zoom thì giữ đúng mức zoom; ảnh lớn hơn màn hình thì cửa sổ vừa màn hình và ảnh tự thu lại"
   ],
   "improved": [
-    "Nút ⇥ trên thanh trên cùng (phím L) giờ chỉ khoá/mở khoá nhanh trong lần mở này, không đổi mặc định trong Cài đặt"
+    "Cửa sổ nhỏ nhất là 640 × 440 để thanh trên cùng không bị đè; màn hình hướng dẫn cuộn được khi cửa sổ thấp"
   ],
   "fixed": [
-    "Trạng thái khoá vòng lặp không được nhớ khi mở lại app",
-    "Tắt app ngay sau khi đổi cài đặt có thể làm mất thay đổi vừa chỉnh"
+    "Nút \"Mở ảnh\" ở màn hình hướng dẫn bị ép dẹt khi cửa sổ thấp"
   ]
 }

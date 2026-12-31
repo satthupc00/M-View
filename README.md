@@ -13,6 +13,7 @@ Xem được model 3D: FBX, OBJ, GLB, GLTF (texture + animation), và chuyển �
 | 1:1 ⇄ vừa khung | Ctrl+0 hoặc double click |
 | Tự vừa khung mọi ảnh (bật/tắt) | 0 |
 | Phóng ảnh vừa khung app | Giữ chuột trái + bấm chuột phải |
+| Khung app vừa ảnh (đổi cỡ cửa sổ cho vừa ảnh, ảnh to hơn màn hình thì vừa màn hình) | Ctrl+F hoặc menu chuột phải |
 | Toàn màn hình | Chuột giữa (Esc để thoát) |
 | Tắt app | Esc |
 | Menu lệnh | Chuột phải |

@@ -71,7 +71,8 @@ kbd{font:600 11px/1 "Segoe UI",system-ui;background:var(--panel);border:1px soli
 .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px;color:var(--muted)}
 .msg b{color:var(--text);font-size:16px}
 .msg .detail{margin-top:6px;max-width:80%;font:11px/1.4 Consolas,monospace;color:#6B707A;user-select:text;word-break:break-word}
-.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;gap:10px;text-align:center;padding:20px}
+.empty>*{flex-shrink:0}
 .empty h2{margin:0;font-size:20px;font-weight:700}
 .empty p{margin:0;color:var(--muted)}
 .empty .keys{display:grid;grid-template-columns:auto auto;gap:6px 14px;margin-top:10px;text-align:left;color:var(--muted)}

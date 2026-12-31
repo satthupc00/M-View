@@ -68,6 +68,7 @@ function bringToFront(win) {
   setTimeout(() => { if (!win.isDestroyed()) { win.setAlwaysOnTop(false); win.focus(); win.webContents.focus(); } }, 150);
 }
 
+const MIN_W = 640, MIN_H = 440; // nhỏ hơn thì header và màn hình hướng dẫn bị chật, đè nhau
 function createWindow(file, { cascade = false } = {}) {
   let b = { width: 1200, height: 800 };
   if (settings.bounds && boundsVisible(settings.bounds)) b = { ...settings.bounds };
@@ -75,7 +76,7 @@ function createWindow(file, { cascade = false } = {}) {
   if (from) { const p = from.getNormalBounds(); b = { x: p.x + 32, y: p.y + 32, width: p.width, height: p.height }; }
 
   const win = new BrowserWindow({
-    ...b, minWidth: 520, minHeight: 340, show: false,
+    ...b, minWidth: MIN_W, minHeight: MIN_H, show: false,
     title: 'Mon View', backgroundColor: '#1F2126',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#1F2126', symbolColor: '#FFFFFF', height: 58 },
@@ -256,6 +257,24 @@ ipcMain.handle('open-with', (_e, f) => { execFile('rundll32.exe', ['shell32.dll,
 ipcMain.handle('trash', async (_e, f) => { await shell.trashItem(f); return true; });
 ipcMain.handle('new-window', (_e, f) => { createWindow(f || null, { cascade: true }); });
 ipcMain.handle('close-window', e => BrowserWindow.fromWebContents(e.sender)?.close());
+// Khung app vừa ảnh (Ctrl+F): đổi cỡ cửa sổ cho vừa ảnh, ảnh lớn hơn màn hình thì thu lại vừa màn hình.
+// Trả về hệ số k (1 = đúng cỡ yêu cầu, <1 = đã thu nhỏ cho vừa màn hình)
+ipcMain.handle('fit-window', (e, r) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isFullScreen()) return null;
+  const wasMax = w.isMaximized();
+  if (wasMax) w.unmaximize();
+  const ob = w.getBounds(), cb = w.getContentBounds();
+  const fw = Math.max(0, ob.width - cb.width), fh = Math.max(0, ob.height - cb.height); // viền cửa sổ
+  const wa = screen.getDisplayMatching(ob).workArea;
+  const k = Math.min(1, (wa.width - fw - r.chromeW) / r.imgW, (wa.height - fh - r.chromeH) / r.imgH);
+  const W = Math.max(MIN_W, Math.round(r.imgW * k + r.chromeW + fw)), H = Math.max(MIN_H, Math.round(r.imgH * k + r.chromeH + fh));
+  const cx = wasMax ? wa.x + wa.width / 2 : ob.x + ob.width / 2, cy = wasMax ? wa.y + wa.height / 2 : ob.y + ob.height / 2;
+  const x = Math.round(Math.min(Math.max(wa.x, cx - W / 2), wa.x + wa.width - W));
+  const y = Math.round(Math.min(Math.max(wa.y, cy - H / 2), wa.y + wa.height - H));
+  w.setBounds({ x, y, width: W, height: H });
+  return k;
+});
 ipcMain.handle('fullscreen', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); w.setFullScreen(on == null ? !w.isFullScreen() : !!on); });
 ipcMain.handle('open-dialog', async e => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
