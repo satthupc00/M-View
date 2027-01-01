@@ -41,11 +41,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Release notes from whatsnew.json
+      - name: Release notes from release-notes.json
         if: steps.ver.outputs.exists == 'false'
         shell: bash
         run: |
           node scripts/release-notes.js > notes.md
-          gh release edit "v${{ steps.ver.outputs.version }}" --title "Mon View v${{ steps.ver.outputs.version }}" --notes-file notes.md --draft=false --latest
+          gh release edit "v${{ steps.ver.outputs.version }}" --title "M View v${{ steps.ver.outputs.version }}" --notes-file notes.md --draft=false --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

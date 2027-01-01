@@ -1,9 +1,9 @@
-﻿; Mon View - thêm vào installer của electron-builder
-; Menu chuột phải "Mở bằng Mon View (cửa sổ mới)" cho file ảnh trong Explorer,
-; và đưa Mon View vào danh sách "Open with" của từng định dạng.
+﻿; M View - thêm vào installer của electron-builder
+; Menu chuột phải "Mở bằng M View (cửa sổ mới)" cho file ảnh trong Explorer,
+; và đưa M View vào danh sách "Open with" của từng định dạng.
 
 !macro MV_ADD EXT PROGID
-  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.${EXT}\shell\MonViewNewWindow" "" "Mở bằng Mon View (cửa sổ mới)"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.${EXT}\shell\MonViewNewWindow" "" "Mở bằng M View (cửa sổ mới)"
   WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.${EXT}\shell\MonViewNewWindow" "Icon" "$appExe,0"
   WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.${EXT}\shell\MonViewNewWindow\command" "" '"$appExe" --new-window "%1"'
   WriteRegStr SHELL_CONTEXT "Software\Classes\.${EXT}\OpenWithProgids" "${PROGID}" ""

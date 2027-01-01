@@ -1,4 +1,4 @@
-// Mon View - chuyển đổi model 3D sang GLB / FBX / OBJ.
+// M View - chuyển đổi model 3D sang GLB / FBX / OBJ.
 // Chỉ nạp khi bấm chuyển đổi lần đầu.
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -37,7 +37,7 @@ export async function convert({ root, clips }, target, srcExt, base) {
       const data = await new FBXExporter().parseAsync(root, {
         preset: 'threejs', unitScale: fromGltf ? 100 : 1, // glTF tính bằng mét
         animations: clips, includeAnimations: clips.length > 0,
-        objectFilter: o => !o.userData.isWire, embedTextures: true, creator: 'Mon View'
+        objectFilter: o => !o.userData.isWire, embedTextures: true, creator: 'M View'
       });
       return [{ name: base + '.fbx', data }];
     } finally {
@@ -52,7 +52,7 @@ export async function convert({ root, clips }, target, srcExt, base) {
 // OBJ + MTL + texture PNG, giữ mặt tứ giác/đa giác gốc
 async function writeOBJ(root, base, fromGltf) {
   root.updateMatrixWorld(true);
-  const obj = ['# Mon View', `mtllib ${base}.mtl`], mtl = ['# Mon View'], files = [];
+  const obj = ['# M View', `mtllib ${base}.mtl`], mtl = ['# M View'], files = [];
   const matNames = new Map(), texFiles = new Map();
   let vOff = 1, vtOff = 1, vnOff = 1, objIdx = 0;
   const safe = s => (s || '').replace(/\s+/g, '_').replace(/[^\w.-]/g, '') ;

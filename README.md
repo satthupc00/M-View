@@ -1,9 +1,9 @@
-# Mon View
+# M View
 
 Trình xem ảnh nhanh cho Windows: PNG, JPG, GIF (cả GIF động), WEBP, ICO, BMP, PSD, PSB, TGA, TIFF.
 Xem được model 3D: FBX, OBJ, GLB, GLTF (texture + animation), và chuyển đổi qua lại giữa GLB, FBX, OBJ.
 
-**Tải về:** vào [Releases](https://github.com/satthupc00/M-View/releases/latest), tải `MonView-Setup-x.y.z.exe` rồi chạy. App tự báo khi có bản mới.
+**Tải về:** vào [Releases](https://github.com/satthupc00/M-View/releases/latest), tải `MonView-Setup-x.y.z.exe` rồi chạy. Muốn lên bản mới, bấm nút kiểm tra cập nhật trong app.
 
 | Thao tác | Phím / chuột |
 |---|---|
@@ -19,7 +19,7 @@ Xem được model 3D: FBX, OBJ, GLB, GLTF (texture + animation), và chuyển �
 | Menu lệnh | Chuột phải |
 | Nền caro / đổi màu nền | A / B |
 | Xoay 90° | Ctrl+← / Ctrl+→ (hoặc R / Shift+R) |
-| Mở cửa sổ mới | Chuột phải file trong Explorer → "Mở bằng Mon View (cửa sổ mới)", hoặc Ctrl+N |
+| Mở cửa sổ mới | Chuột phải file trong Explorer → "Mở bằng M View (cửa sổ mới)", hoặc Ctrl+N |
 
 ### Khi xem model 3D
 

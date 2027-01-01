@@ -1,5 +1,7 @@
-// Mon View - main process
+// M View - main process
 const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, Menu, protocol, net, screen } = require('electron');
+// Giữ thư mục dữ liệu từ trước khi đổi tên app, để không mất cài đặt và dữ liệu cũ (KEEP-OLD)
+app.setPath('userData', require('path').join(app.getPath('appData'), 'Mon View')); // KEEP-OLD
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -26,7 +28,7 @@ function fileArgs(argv, cwd) {
   return out;
 }
 
-// "--new-window": lệnh "Mở bằng Mon View (cửa sổ mới)" trong menu chuột phải của Explorer
+// "--new-window": lệnh "Mở bằng M View (cửa sổ mới)" trong menu chuột phải của Explorer
 const gotLock = app.requestSingleInstanceLock({ newWindow: process.argv.includes('--new-window'), files: fileArgs(process.argv) });
 if (!gotLock) { app.quit(); return; }
 
@@ -77,7 +79,7 @@ function createWindow(file, { cascade = false } = {}) {
 
   const win = new BrowserWindow({
     ...b, minWidth: MIN_W, minHeight: MIN_H, show: false,
-    title: 'Mon View', backgroundColor: '#1F2126',
+    title: 'M View', backgroundColor: '#1F2126',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#1F2126', symbolColor: '#FFFFFF', height: 58 },
     autoHideMenuBar: true,
@@ -135,7 +137,6 @@ app.whenReady().then(() => {
   const files = fileArgs(process.argv);
   const first = files.find(f => !inAssocDir(f));
   createWindow(first || null);
-  setTimeout(() => checkUpdate(false), 3000);
 });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (saveTimer) { clearTimeout(saveTimer); flushSettings(); } }); // tắt app ngay sau khi đổi cài đặt vẫn lưu kịp
@@ -295,7 +296,6 @@ ipcMain.handle('write-files', async (_e, dir, files) => {
   for (const f of files) await fsp.writeFile(path.join(dir, path.basename(f.name)), Buffer.from(f.data));
   return path.join(dir, path.basename(files[0].name));
 });
-ipcMain.handle('whatsnew', async () => JSON.parse(await fsp.readFile(path.join(__dirname, 'whatsnew.json'), 'utf8')));
 
 // ---- App mặc định (Windows 10 chỉ cho người dùng tự chọn) ----
 function reg(args) {
@@ -320,7 +320,7 @@ ipcMain.handle('assoc-status', async () => {
 });
 ipcMain.handle('assoc-pick', async (_e, ext) => {
   await fsp.mkdir(ASSOC_DIR, { recursive: true });
-  const f = path.join(ASSOC_DIR, `Mon View.${ext}`);
+  const f = path.join(ASSOC_DIR, `M View.${ext}`);
   await fsp.writeFile(f, Buffer.alloc(0));
   execFile('rundll32.exe', ['shell32.dll,OpenAs_RunDLL', f]);
 });

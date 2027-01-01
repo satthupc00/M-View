@@ -1,4 +1,4 @@
-// Mon View - renderer
+// M View - renderer
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), wrap = $('#wrap');
 const BGS = ['#2B2D31', '#1F2126', '#000000', '#808080', '#FFFFFF', '#E8E2D6'];
@@ -149,7 +149,7 @@ function renderHeader() {
   const has = !!file;
   $('#fileInfo').hidden = !has; $('#empty').hidden = has || !!$('#msg').textContent && !$('#msg').hidden;
   $('#fname').textContent = has ? baseName(file) : '';
-  document.title = has ? `${baseName(file)} - Mon View` : 'Mon View'; // tên ảnh hiện trên taskbar
+  document.title = has ? `${baseName(file)} - M View` : 'M View'; // tên ảnh hiện trên taskbar
   $('#fidx').textContent = has && list.length ? `${idx + 1} / ${list.length}` : '';
   $('#fpath').textContent = has ? file : 'Chưa mở ảnh';
   $('#fpath').title = has ? file : '';
@@ -668,8 +668,8 @@ function openSettings() {
   const v = openDialogEl(`
     <header>Cài đặt${closeBtn}</header>
     <section><h4>Ứng dụng mặc định</h4>
-      <div class="fmts" id="fmts">${ASSOC.map(([e, n]) => `<button class="fmt" data-ext="${e}" title="Đặt Mon View làm app mặc định cho file .${e}"><b>${n}</b><span class="st">…</span></button>`).join('')}</div>
-      <div class="row"><span class="grow note">Bấm vào một định dạng để đặt Mon View làm app mặc định, hoặc đặt cho tất cả cùng lúc.</span>
+      <div class="fmts" id="fmts">${ASSOC.map(([e, n]) => `<button class="fmt" data-ext="${e}" title="Đặt M View làm app mặc định cho file .${e}"><b>${n}</b><span class="st">…</span></button>`).join('')}</div>
+      <div class="row"><span class="grow note">Bấm vào một định dạng để đặt M View làm app mặc định, hoặc đặt cho tất cả cùng lúc.</span>
         <button class="btn2" id="sDefApps" title="Mở trang Default apps của Windows">Default apps</button>
         <button class="btn-main" id="sDefAll">Đặt mặc định tất cả</button></div>
     </section>
@@ -688,8 +688,7 @@ function openSettings() {
       <div class="row"><span class="grow">Độ dày lưới</span><div class="wrow"><input type="range" id="sWireW" min="0.5" max="4" step="0.1" value="${S.wireWidth}"><span class="val" id="sWireWv">${(+S.wireWidth).toFixed(1)} px</span></div></div>
     </section>
     <section><h4>Phiên bản</h4>
-      <div class="row"><span class="grow">Mon View v${esc(version)}</span>
-        <button class="btn2" id="sNew"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What's new</button>
+      <div class="row"><span class="grow">M View v${esc(version)}</span>
         <button class="btn2" id="sUpd"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15-6.7L3 8M3 3v5h5M3 12a9 9 0 0 0 15 6.7l3-2.7M21 21v-5h-5"/></svg>Kiểm tra cập nhật</button></div>
     </section>`, (e, v) => {
     const c = e.target.closest('[data-c]');
@@ -705,7 +704,6 @@ function openSettings() {
     const fmt = e.target.closest('.fmt'); if (fmt) { if (!fmt.classList.contains('ok')) setDefault([fmt.dataset.ext]); return; }
     if (e.target.closest('#sDefAll')) { setDefault(ASSOC.map(a => a[0])); return; }
     if (e.target.closest('#sDefApps')) mv.openDefaultApps();
-    if (e.target.closest('#sNew')) openWhatsNew();
     if (e.target.closest('#sUpd')) mv.updateCheck();
   });
   v.querySelector('#sPick').oninput = e => { setBg(e.target.value); v.querySelectorAll('#sSw i').forEach(i => i.classList.remove('on')); };
@@ -734,8 +732,8 @@ async function setDefault(exts) {
   if (all) all.disabled = false;
   box?.querySelectorAll('.fmt.busy').forEach(b => b.classList.remove('busy'));
   await refreshAssoc();
-  if (!r.failed.length) toast(exts.length > 1 ? 'Đã đặt Mon View làm app mặc định cho mọi định dạng ảnh' : `Đã đặt Mon View mở file .${exts[0]}`);
-  else if (exts.length === 1) { toast('Windows không cho đặt tự động, hãy chọn Mon View trong hộp thoại'); mv.assocPick(exts[0]); }
+  if (!r.failed.length) toast(exts.length > 1 ? 'Đã đặt M View làm app mặc định cho mọi định dạng ảnh' : `Đã đặt M View mở file .${exts[0]}`);
+  else if (exts.length === 1) { toast('Windows không cho đặt tự động, hãy chọn M View trong hộp thoại'); mv.assocPick(exts[0]); }
   else toast(`Chưa đặt được: ${r.failed.map(e => e.toUpperCase()).join(', ')}. Bấm vào từng định dạng để thử lại`);
 }
 async function refreshAssoc() {
@@ -744,21 +742,11 @@ async function refreshAssoc() {
   box.querySelectorAll('.fmt').forEach(b => {
     const ok = !!st[b.dataset.ext];
     b.classList.toggle('ok', ok);
-    if (!b.classList.contains('busy')) b.querySelector('.st').textContent = ok ? '✓ Mon View' : 'Đặt';
+    if (!b.classList.contains('busy')) b.querySelector('.st').textContent = ok ? '✓ M View' : 'Đặt';
   });
 }
 window.addEventListener('focus', refreshAssoc);
 mv.onAssocRefresh(refreshAssoc);
-
-async function openWhatsNew() {
-  const w = await mv.whatsNew().catch(() => null); if (!w) return;
-  const d = w.date ? w.date.split('-').reverse().join('/') : '';
-  const grp = (t, a) => a && a.length ? `<h5>${t}</h5><ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-  const pend = upd.state === 'available' || upd.state === 'ready' ? `<div class="row"><span class="grow muted">Có bản mới v${esc(upd.version)}</span><button class="btn-main" id="wUpd">Cập nhật</button></div>` : '';
-  openDialogEl(`<header>What's new <span class="sub">v${esc(w.version)}${d ? ' · ' + d : ''}</span>${closeBtn}</header>
-    <section class="wn">${grp('Mới', w.new)}${grp('Cải thiện', w.improved)}${grp('Sửa lỗi', w.fixed)}${pend}</section>`,
-  e => { if (e.target.closest('#wUpd')) { closeDialog(); upd.state === 'ready' ? mv.updateInstall() : startDownload(); } });
-}
 
 /* ---------- cập nhật ---------- */
 let upd = { state: 'idle' };
@@ -783,7 +771,7 @@ function renderUpd(s, fromEvent) {
       card.hidden = false; break;
     case 'ready':
       ub.classList.add('avail'); ub.title = `Đã tải xong v${s.version} · bấm để cài`;
-      card.innerHTML = `<b>Đã tải xong v${esc(s.version)}</b><span class="muted">Mon View sẽ đóng lại, cài bản mới rồi tự mở lại.</span><div class="row"><button class="btn2" data-u="later">Để sau</button><button class="btn-main" data-u="install">Cài ngay</button></div>`;
+      card.innerHTML = `<b>Đã tải xong v${esc(s.version)}</b><span class="muted">M View sẽ đóng lại, cài bản mới rồi tự mở lại.</span><div class="row"><button class="btn2" data-u="later">Để sau</button><button class="btn-main" data-u="install">Cài ngay</button></div>`;
       card.hidden = false; break;
     case 'error':
       ub.title = 'Kiểm tra cập nhật · Không kết nối được';

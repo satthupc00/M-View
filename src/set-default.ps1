@@ -1,4 +1,4 @@
-# Mon View: set Mon View as the default app for image extensions (Windows 10).
+# M View: set M View as the default app for image extensions (Windows 10).
 # Uses Set-FTA from PS-SFTA (MIT, see vendor/SFTA-LICENSE.txt).
 # -Pairs "MonView.png=.png;MonView.jpg=.jpg"
 param([string]$Pairs)

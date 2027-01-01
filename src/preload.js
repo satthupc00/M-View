@@ -23,7 +23,6 @@ contextBridge.exposeInMainWorld('mv', {
   fullscreen: on => call('fullscreen', on),
   fitWindow: r => call('fit-window', r),
   openDialog: () => call('open-dialog'),
-  whatsNew: () => call('whatsnew'),
   assocStatus: () => call('assoc-status'),
   assocPick: ext => call('assoc-pick', ext),
   assocSet: exts => call('assoc-set', exts),

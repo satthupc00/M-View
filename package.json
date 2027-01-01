@@ -1,8 +1,8 @@
 {
   "name": "mon-view",
-  "productName": "Mon View",
-  "version": "1.2.10",
-  "description": "Mon View - xem ảnh nhanh",
+  "productName": "M View",
+  "version": "1.2.11",
+  "description": "M View - xem ảnh nhanh",
   "author": "Mondiro",
   "license": "UNLICENSED",
   "main": "src/main.js",
@@ -26,7 +26,7 @@
   "repository": "https://github.com/satthupc00/M-View",
   "build": {
     "appId": "com.mondiro.monview",
-    "productName": "Mon View",
+    "productName": "M View",
     "copyright": "Mondiro",
     "directories": {
       "output": "dist",
@@ -49,13 +49,14 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "MonView-Setup-${version}.${ext}"
+      "artifactName": "MonView-Setup-${version}.${ext}",
+      "executableName": "Mon View"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "Mon View",
-      "uninstallDisplayName": "Mon View",
+      "shortcutName": "M View",
+      "uninstallDisplayName": "M View",
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh"
     },

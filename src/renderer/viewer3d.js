@@ -1,4 +1,4 @@
-// Mon View - trình xem model 3D (FBX, OBJ, GLB, GLTF).
+// M View - trình xem model 3D (FBX, OBJ, GLB, GLTF).
 // Module này chỉ được nạp khi mở file 3D đầu tiên, nên không làm chậm việc xem ảnh.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
